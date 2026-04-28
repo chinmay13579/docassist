@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DocAssist — Technical Documentation Platform</title>
+  <link rel="stylesheet" href="/css/styles.css"/>
+</head>
+<body>
+
+  <!-- ====================================================================
+       Header / Navigation
+       ==================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">&#128196;</span>
+        <span class="logo-text">DocAssist</span>
+        <span class="logo-sub">Documentation Platform</span>
+      </div>
+      <nav class="main-nav">
+        <button class="nav-btn active" data-view="browse">Browse Docs</button>
+        <button class="nav-btn" data-view="ask">Ask AI</button>
+        <button class="nav-btn" data-view="create">New Document</button>
+      </nav>
+      <div class="rag-status" id="ragStatus">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Checking AI...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       Main content
+       ==================================================================== -->
+  <main class="app-main">
+
+    <!-- ---- VIEW: Browse Documents ---- -->
+    <section id="view-browse" class="view active">
+      <div class="view-header">
+        <h2>Documentation Library</h2>
+        <div class="search-bar">
+          <input type="text" id="searchInput" placeholder="Search documents..." aria-label="Search"/>
+          <select id="categoryFilter" aria-label="Filter by category">
+            <option value="">All Categories</option>
+          </select>
+          <button id="searchBtn" class="btn-primary">Search</button>
+        </div>
+      </div>
+
+      <div class="doc-grid" id="docGrid">
+        <!-- Document cards injected by JS -->
+      </div>
+    </section>
+
+    <!-- ---- VIEW: Document Viewer ---- -->
+    <section id="view-document" class="view">
+      <div class="doc-viewer-toolbar">
+        <button id="backBtn" class="btn-secondary">&#8592; Back</button>
+        <div class="doc-actions">
+          <button id="indexBtn" class="btn-secondary" title="Re-index in RAG">Re-index</button>
+          <button id="deleteDocBtn" class="btn-danger">Delete</button>
+        </div>
+      </div>
+      <div id="docContent" class="doc-content">
+        <!-- XSLT-rendered HTML injected here -->
+      </div>
+    </section>
+
+    <!-- ---- VIEW: Ask AI ---- -->
+    <section id="view-ask" class="view">
+      <div class="view-header">
+        <h2>Ask the Documentation AI</h2>
+        <p class="view-subtitle">Ask any question — answers are grounded in your documentation.</p>
+      </div>
+
+      <div class="ask-container">
+        <div class="ask-form">
+          <textarea id="questionInput"
+                    placeholder="e.g. How does the RAG pipeline work?"
+                    rows="3"
+                    aria-label="Your question"></textarea>
+          <div class="ask-options">
+            <select id="askCategoryFilter" aria-label="Restrict to category">
+              <option value="">All categories</option>
+            </select>
+            <label>
+              Top results:
+              <input type="number" id="topK" value="3" min="1" max="10" style="width:60px"/>
+            </label>
+            <button id="askBtn" class="btn-primary">Ask</button>
+          </div>
+        </div>
+
+        <div id="answerContainer" class="answer-container" style="display:none">
+          <div class="answer-header">
+            <span class="answer-label">AI Answer</span>
+            <span id="modelBadge" class="model-badge"></span>
+          </div>
+          <div id="answerText" class="answer-text"></div>
+          <div id="sourcesContainer" class="sources">
+            <h4>Sources</h4>
+            <div id="sourcesList"></div>
+          </div>
+        </div>
+
+        <div id="askLoading" class="loading" style="display:none">
+          <div class="spinner"></div>
+          <span>Searching documentation and generating answer...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- VIEW: Create Document ---- -->
+    <section id="view-create" class="view">
+      <div class="view-header">
+        <h2>Create New Document</h2>
+        <p class="view-subtitle">Documents are authored in XML and rendered via XSLT.</p>
+      </div>
+
+      <form id="createForm" class="create-form" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="docTitle">Title *</label>
+            <input type="text" id="docTitle" required placeholder="Document title"/>
+          </div>
+          <div class="form-group">
+            <label for="docCategory">Category *</label>
+            <input type="text" id="docCategory" required placeholder="e.g. Guide, Reference, API"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="docAuthor">Author</label>
+            <input type="text" id="docAuthor" placeholder="Author name"/>
+          </div>
+          <div class="form-group">
+            <label for="docSummary">Summary</label>
+            <input type="text" id="docSummary" placeholder="Short description for search results"/>
+          </div>
+        </div>
+        <div class="form-group full-width">
+          <label for="docXml">XML Content *</label>
+          <textarea id="docXml" rows="20" required placeholder="Paste your XML document here..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="fillSampleBtn" class="btn-secondary">Fill Sample XML</button>
+          <button type="submit" class="btn-primary">Save &amp; Index Document</button>
+        </div>
+        <div id="createStatus" class="form-status"></div>
+      </form>
+    </section>
+
+  </main>
+
+  <!-- ====================================================================
+       Toast notification
+       ==================================================================== -->
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+version: '3.9'
+
+services:
+
+  # -----------------------------------------------------------------------
+  # Java Spring Boot — Documentation Platform & Frontend
+  # -----------------------------------------------------------------------
+  java-platform:
+    build:
+      context: ./java-platform
+      dockerfile: Dockerfile
+    container_name: docassist-java
+    ports:
+      - "8080:8080"
+    environment:
+      RAG_SERVICE_URL: http://python-rag-service:8000
+      RAG_API_KEY: ${RAG_API_KEY:-internal-key}
+    depends_on:
+      python-rag-service:
+        condition: service_healthy
+    networks:
+      - docassist-net
+    restart: on-failure
+
+  # -----------------------------------------------------------------------
+  # Python FastAPI — RAG Service
+  # -----------------------------------------------------------------------
+  python-rag-service:
+    build:
+      context: ./python-rag-service
+      dockerfile: Dockerfile
+    container_name: docassist-rag
+    # Not exposed externally — only reachable from java-platform
+    expose:
+      - "8000"
+    environment:
+      RAG_API_KEY: ${RAG_API_KEY:-internal-key}
+      LLM_BACKEND: ${LLM_BACKEND:-template}
+      # Uncomment to use real LLM:
+      # OPENAI_API_KEY: ${OPENAI_API_KEY}
+      # ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - docassist-net
+    restart: on-failure
+
+networks:
+  docassist-net:
+    driver: bridge

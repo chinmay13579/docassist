@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document version="1.0">
+
+  <metadata>
+    <title>Introduction to Spring Boot REST APIs</title>
+    <category>Guide</category>
+    <author>Jane Doe</author>
+    <version>1.0</version>
+  </metadata>
+
+  <body>
+
+    <section id="overview">
+      <heading>Overview</heading>
+      <para>Spring Boot makes it easy to build production-ready REST APIs in Java.
+      It removes most of the boilerplate configuration required by traditional Spring
+      applications and provides sensible defaults out of the box.</para>
+      <note type="tip">
+        <para>You can generate a new Spring Boot project in seconds at
+        start.spring.io by selecting your dependencies and downloading the ZIP.</para>
+      </note>
+    </section>
+
+    <section id="project-structure">
+      <heading>Project Structure</heading>
+      <para>A typical Spring Boot REST API follows this package layout:</para>
+      <list>
+        <item>controller — handles HTTP requests and maps them to service calls</item>
+        <item>service — contains business logic</item>
+        <item>model — domain entities and DTOs</item>
+        <item>repository — data access layer (Spring Data JPA)</item>
+        <item>config — application configuration beans</item>
+      </list>
+    </section>
+
+    <section id="first-endpoint">
+      <heading>Your First Endpoint</heading>
+      <para>Annotate a class with <inline-code>@RestController</inline-code> and
+      map a method to an HTTP verb using <inline-code>@GetMapping</inline-code>:</para>
+      <code language="java">
+@RestController
+@RequestMapping("/api/items")
+public class ItemController {
+
+    private final ItemService itemService;
+
+    public ItemController(ItemService itemService) {
+        this.itemService = itemService;
+    }
+
+    @GetMapping
+    public List&lt;Item&gt; listAll() {
+        return itemService.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity&lt;Item&gt; getById(@PathVariable Long id) {
+        return itemService.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+}
+      </code>
+    </section>
+
+    <section id="validation">
+      <heading>Input Validation</heading>
+      <para>Spring Boot integrates with Jakarta Bean Validation. Annotate your
+      DTO fields and add <inline-code>@Valid</inline-code> to the controller
+      parameter:</para>
+      <code language="java">
+public class CreateItemRequest {
+
+    @NotBlank
+    private String name;
+
+    @Positive
+    private int quantity;
+}
+      </code>
+      <para>Any constraint violation automatically returns a
+      <inline-code>400 Bad Request</inline-code> response.</para>
+    </section>
+
+    <section id="error-handling">
+      <heading>Centralised Error Handling</heading>
+      <para>Use <inline-code>@RestControllerAdvice</inline-code> to map exceptions
+      to consistent HTTP responses across all controllers:</para>
+      <code language="java">
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ItemNotFoundException.class)
+    public ResponseEntity&lt;ApiError&gt; handleNotFound(ItemNotFoundException ex) {
+        return ResponseEntity.status(404)
+                .body(new ApiError(404, "Not Found", ex.getMessage()));
+    }
+}
+      </code>
+    </section>
+
+    <section id="testing">
+      <heading>Testing the API</heading>
+      <para>Use Spring Boot Test with MockMvc to test controllers without starting
+      a full HTTP server:</para>
+      <code language="bash">
+mvn test
+      </code>
+      <para>Or call the running API directly:</para>
+      <code language="bash">
+# List all items
+curl http://localhost:8080/api/items
+
+# Create a new item
+curl -X POST http://localhost:8080/api/items \
+     -H "Content-Type: application/json" \
+     -d '{"name":"Widget","quantity":10}'
+      </code>
+    </section>
+
+  </body>
+</document>
